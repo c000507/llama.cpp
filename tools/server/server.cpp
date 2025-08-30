@@ -10,6 +10,7 @@
 #include "speculative.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
+#include "ggml-numa.h"
 
 // mime type for sending response
 #define MIMETYPE_JSON "application/json; charset=utf-8"
@@ -2054,6 +2055,16 @@ struct server_context {
 
             llama_init_dft = common_init_from_params(params_dft);
 
+            // Replace CPU backend with NUMA if available
+            if (llama_init_dft.backend && strcmp(ggml_backend_name(llama_init_dft.backend), "CPU") == 0) {
+                ggml_backend_t numa_backend_dft = ggml_backend_get_by_name("NUMA");
+                if (numa_backend_dft) {
+                    ggml_backend_free(llama_init_dft.backend);
+                    llama_init_dft.backend = numa_backend_dft;
+                    LOG_INF("Using NUMA backend for draft model\n");
+                }
+            }
+
             model_dft = llama_init_dft.model.get();
 
             if (model_dft == nullptr) {
@@ -3839,6 +3850,14 @@ int main(int argc, char ** argv) {
 
     llama_backend_init();
     llama_numa_init(params.numa);
+
+    // Register NUMA backend if available
+    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
+    if (numa_reg) {
+        LOG_INF("NUMA backend registered\n");
+    } else {
+        LOG_INF("NUMA backend not available\n");
+    }
 
     LOG_INF("system info: n_threads = %d, n_threads_batch = %d, total_threads = %d\n", params.cpuparams.n_threads, params.cpuparams_batch.n_threads, std::thread::hardware_concurrency());
     LOG_INF("\n");
