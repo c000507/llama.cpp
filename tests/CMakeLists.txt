@@ -199,6 +199,13 @@ endif()
 llama_build_and_test(test-gguf.cpp)
 llama_build_and_test(test-backend-ops.cpp)
 
+if (GGML_NUMA)
+    add_executable(test-ggml-numa test-ggml-numa.cpp)
+    target_link_libraries(test-ggml-numa PRIVATE common Numa::Numa)
+    install(TARGETS test-ggml-numa RUNTIME)
+    llama_test(test-ggml-numa)
+endif()
+
 llama_build_and_test(test-model-load-cancel.cpp  LABEL "model")
 llama_build_and_test(test-autorelease.cpp        LABEL "model")
 
