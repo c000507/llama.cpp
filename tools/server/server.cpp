@@ -10,7 +10,6 @@
 #include "speculative.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
-#include "ggml-numa.h"
 
 // mime type for sending response
 #define MIMETYPE_JSON "application/json; charset=utf-8"
