@@ -25,8 +25,12 @@ int main(void) {
     for (size_t i = 0; i < dev_count; ++i) {
         ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
         const char * name = ggml_backend_dev_name(dev);
-        fprintf(stderr, "Device %zu: %s\n", i, name);
-        std::string expected_name = "NUMA" + std::to_string(i);
+        size_t free_mem = 0;
+        size_t total_mem = 0;
+        ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+
+        fprintf(stderr, "Device %zu: %s, free: %zu MB, total: %zu MB\n", i, name, free_mem / (1024 * 1024), total_mem / (1024 * 1024));
+        std::string expected_name = "CPU " + std::to_string(i);
         assert(std::string(name) == expected_name);
 
         ggml_backend_buffer_type_t buft = ggml_backend_dev_buffer_type(dev);
