@@ -86,6 +86,7 @@ option(LLAMA_BUILD_SERVER   "llama: build server example" ${LLAMA_STANDALONE})
 # 3rd party libs
 option(LLAMA_CURL       "llama: use libcurl to download model from an URL" ON)
 option(LLAMA_LLGUIDANCE "llama-common: include LLGuidance library for structured output in common utils" OFF)
+option(GGML_NUMA "Enable NUMA support" OFF)
 
 # Required for relocatable CMake package
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/build-info.cmake)
@@ -168,6 +169,18 @@ if (NOT TARGET ggml AND NOT LLAMA_USE_SYSTEM_GGML)
     set(GGML_BUILD_COMMIT ${LLAMA_BUILD_COMMIT})
     add_subdirectory(ggml)
     # ... otherwise assume ggml is added by a parent CMakeLists.txt
+endif()
+
+if(GGML_NUMA)
+    find_package(Numa)
+    if(Numa_FOUND)
+        message(STATUS "NUMA support enabled")
+        target_sources(ggml PRIVATE ggml/src/ggml-numa.c)
+        target_link_libraries(ggml PRIVATE Numa::Numa)
+        target_compile_definitions(ggml PRIVATE GGML_USE_NUMA)
+    else()
+        message(WARNING "NUMA support requested but libnuma not found")
+    endif()
 endif()
 
 if (MINGW)
