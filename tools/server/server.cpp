@@ -10,4 +10,9 @@
 #include "speculative.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
-#include "ggml-numa.h"  // Add this line
+#include "ggml-numa.h"
+
+int main(int argc, char ** argv) {
+    // TODO: Actual server implementation goes here
+    return 0;
+}
