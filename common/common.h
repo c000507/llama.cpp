@@ -602,6 +602,12 @@ std::string fs_get_cache_directory();
 std::string fs_get_cache_file(const std::string & filename);
 
 //
+// Device utils
+//
+
+std::string common_get_device_list();
+
+//
 // Model utils
 //
 
