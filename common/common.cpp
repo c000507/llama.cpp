@@ -401,10 +401,14 @@ std::string common_params_get_system_info(const common_params & params) {
             // Get the node mask
             struct bitmask *nodes_mask = numa_get_mems_allowed();
             
-            // List each NUMA node and its CPU affinity
+            // List each NUMA node with its CPU affinity and memory info
             for (int node = 0; node <= max_node; node++) {
                 if (numa_bitmask_isbitset(nodes_mask, node)) {
-                    os << "\n  Node " << node << ": ";
+                    // Get memory information for this node
+                    int64_t mem_free = numa_node_size64(node, NULL);
+                    int64_t mem_total = numa_node_size64(node, &mem_free);
+                    
+                    os << "\n  Node " << node << ": CPUs ";
                     struct bitmask *cpumask = numa_allocate_cpumask();
                     if (numa_node_to_cpus(node, cpumask) == 0) {
                         for (int cpu = 0; cpu < numa_num_possible_cpus(); cpu++) {
@@ -414,6 +418,13 @@ std::string common_params_get_system_info(const common_params & params) {
                         }
                     }
                     numa_free_cpumask(cpumask);
+                    
+                    // Add memory information
+                    if (mem_total > 0) {
+                        os << "| Memory: " 
+                           << (mem_total / (1024 * 1024 * 1024)) << "GB total, "
+                           << (mem_free / (1024 * 1024 * 1024)) << "GB free";
+                    }
                 }
             }
             numa_bitmask_free(nodes_mask);
