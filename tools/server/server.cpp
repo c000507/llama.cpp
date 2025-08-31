@@ -3874,79 +3874,26 @@ int main(int argc, char ** argv) {
         if (numa_pos != std::string::npos) {
             std::string numa_details = " | NUMA: available";
             
-            // Try to get detailed NUMA information using libnuma if available
-#ifdef HAVE_LIBNUMA
-            // Check if we have the necessary libnuma functions
-            // Some systems might have libnuma but not all functions
-            if (numa_available() != -1) {
-                int max_node = -1;
-                // Try to get max node
-                if (numa_max_node) {
-                    max_node = numa_max_node();
-                }
-                if (max_node >= 0) {
-                    numa_details += " (nodes: 0-" + std::to_string(max_node) + ")";
+            // Try to get basic NUMA information through ggml-numa API
+            if (numa_reg) {
+                size_t numa_node_count = ggml_backend_reg_dev_count(numa_reg);
+                numa_details += " (nodes: " + std::to_string(numa_node_count) + ")";
+                
+                // For each node, get basic information
+                for (size_t i = 0; i < numa_node_count; ++i) {
+                    ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
+                    const char * name = ggml_backend_dev_name(dev);
+                    size_t free_mem = 0;
+                    size_t total_mem = 0;
+                    ggml_backend_dev_memory(dev, &free_mem, &total_mem);
                     
-                    // Get the node mask if available
-                    struct bitmask *nodes_mask = nullptr;
-                    if (numa_get_mems_allowed) {
-                        nodes_mask = numa_get_mems_allowed();
-                    }
-                    
-                    if (nodes_mask) {
-                        // List each NUMA node with its CPU affinity and memory info
-                        for (int node = 0; node <= max_node; node++) {
-                            if (numa_bitmask_isbitset && numa_bitmask_isbitset(nodes_mask, node)) {
-                                // Get memory information for this node if available
-                                int64_t mem_free = 0;
-                                int64_t mem_total = 0;
-                                if (numa_node_size64) {
-                                    mem_total = numa_node_size64(node, &mem_free);
-                                }
-                                
-                                numa_details += "\n  Node " + std::to_string(node) + ": CPUs ";
-                                
-                                // Get CPU affinity if available
-                                struct bitmask *cpumask = nullptr;
-                                if (numa_allocate_cpumask) {
-                                    cpumask = numa_allocate_cpumask();
-                                }
-                                if (cpumask && numa_node_to_cpus) {
-                                    if (numa_node_to_cpus(node, cpumask) == 0) {
-                                        int num_cpus = 0;
-                                        if (numa_num_possible_cpus) {
-                                            num_cpus = numa_num_possible_cpus();
-                                        }
-                                        for (int cpu = 0; cpu < num_cpus; cpu++) {
-                                            if (numa_bitmask_isbitset(cpumask, cpu)) {
-                                                numa_details += std::to_string(cpu) + " ";
-                                            }
-                                        }
-                                    }
-                                }
-                                if (cpumask && numa_free_cpumask) {
-                                    numa_free_cpumask(cpumask);
-                                }
-                                
-                                // Add memory information
-                                if (mem_total > 0) {
-                                    numa_details += "| Memory: " 
-                                                   + std::to_string(mem_total / (1024 * 1024 * 1024)) + "GB total, "
-                                                   + std::to_string(mem_free / (1024 * 1024 * 1024)) + "GB free";
-                                }
-                            }
-                        }
-                        if (numa_bitmask_free) {
-                            numa_bitmask_free(nodes_mask);
-                        }
-                    }
+                    numa_details += "\n  Node " + std::to_string(i) + " (" + name + "): "
+                                   + std::to_string(total_mem / (1024 * 1024 * 1024)) + "GB total, "
+                                   + std::to_string(free_mem / (1024 * 1024 * 1024)) + "GB free";
                 }
             } else {
-                numa_details += " (libnuma available but numa_available() returned error)";
+                numa_details += " (no NUMA nodes detected)";
             }
-#else
-            numa_details += " (libnuma not available for detailed info)";
-#endif
             system_info.replace(numa_pos, system_info.length() - numa_pos, numa_details);
         }
     }
