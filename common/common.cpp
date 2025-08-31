@@ -391,8 +391,36 @@ std::string common_params_get_system_info(const common_params & params) {
     ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
     if (numa_reg) {
         os << " | NUMA: available";
-        // TODO: Add more detailed NUMA information here
-        // This could include the number of NUMA nodes, their IDs, etc.
+        
+        // Try to get more detailed NUMA information using libnuma if available
+#ifdef HAVE_LIBNUMA
+        if (numa_available() != -1) {
+            int max_node = numa_max_node();
+            os << " (nodes: 0-" << max_node << ")";
+            
+            // Get the node mask
+            struct bitmask *nodes_mask = numa_get_mems_allowed();
+            
+            // List each NUMA node and its CPU affinity
+            for (int node = 0; node <= max_node; node++) {
+                if (numa_bitmask_isbitset(nodes_mask, node)) {
+                    os << "\n  Node " << node << ": ";
+                    struct bitmask *cpumask = numa_allocate_cpumask();
+                    if (numa_node_to_cpus(node, cpumask) == 0) {
+                        for (int cpu = 0; cpu < numa_num_possible_cpus(); cpu++) {
+                            if (numa_bitmask_isbitset(cpumask, cpu)) {
+                                os << cpu << " ";
+                            }
+                        }
+                    }
+                    numa_free_cpumask(cpumask);
+                }
+            }
+            numa_bitmask_free(nodes_mask);
+        }
+#else
+        os << " (libnuma not available for detailed info)";
+#endif
     } else {
         os << " | NUMA: not available";
     }

@@ -3862,7 +3862,21 @@ int main(int argc, char ** argv) {
 
     LOG_INF("system info: n_threads = %d, n_threads_batch = %d, total_threads = %d\n", params.cpuparams.n_threads, params.cpuparams_batch.n_threads, std::thread::hardware_concurrency());
     LOG_INF("\n");
-    LOG_INF("%s\n", common_params_get_system_info(params).c_str());
+    std::string system_info = common_params_get_system_info(params);
+    
+    // Add NUMA information if available
+#ifdef GGML_USE_NUMA
+    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
+    if (numa_reg) {
+        // Replace the NUMA part of the system info with more accurate information
+        size_t numa_pos = system_info.find(" | NUMA: ");
+        if (numa_pos != std::string::npos) {
+            system_info.replace(numa_pos, system_info.length() - numa_pos, " | NUMA: available");
+        }
+    }
+#endif
+
+    LOG_INF("%s\n", system_info.c_str());
     
     // Print device list if requested
     if (params.list_devices) {
