@@ -3877,22 +3877,26 @@ int main(int argc, char ** argv) {
             // Try to get basic NUMA information through ggml-numa API
             if (numa_reg) {
                 size_t numa_node_count = ggml_backend_reg_dev_count(numa_reg);
-                numa_details += " (nodes: " + std::to_string(numa_node_count) + ")";
-                
-                // For each node, get basic information
-                for (size_t i = 0; i < numa_node_count; ++i) {
-                    ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
-                    const char * name = ggml_backend_dev_name(dev);
-                    size_t free_mem = 0;
-                    size_t total_mem = 0;
-                    ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+                if (numa_node_count > 0) {
+                    numa_details += " (nodes: " + std::to_string(numa_node_count) + ")";
                     
-                    numa_details += "\n  Node " + std::to_string(i) + " (" + name + "): "
-                                   + std::to_string(total_mem / (1024 * 1024 * 1024)) + "GB total, "
-                                   + std::to_string(free_mem / (1024 * 1024 * 1024)) + "GB free";
+                    // For each node, get basic information
+                    for (size_t i = 0; i < numa_node_count; ++i) {
+                        ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
+                        const char * name = ggml_backend_dev_name(dev);
+                        size_t free_mem = 0;
+                        size_t total_mem = 0;
+                        ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+                        
+                        numa_details += "\n  Node " + std::to_string(i) + " (" + name + "): "
+                                       + std::to_string(total_mem / (1024 * 1024 * 1024)) + "GB total, "
+                                       + std::to_string(free_mem / (1024 * 1024 * 1024)) + "GB free";
+                    }
+                } else {
+                    numa_details += " (no NUMA nodes detected)";
                 }
             } else {
-                numa_details += " (no NUMA nodes detected)";
+                numa_details += " (no NUMA backend)";
             }
             system_info.replace(numa_pos, system_info.length() - numa_pos, numa_details);
         }

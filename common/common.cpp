@@ -966,19 +966,23 @@ std::string common_get_device_list() {
     ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
     if (numa_reg) {
         size_t numa_node_count = ggml_backend_reg_dev_count(numa_reg);
-        os << "\nNUMA: available (nodes: " << numa_node_count << ")";
-        
-        // For each node, get basic information
-        for (size_t i = 0; i < numa_node_count; ++i) {
-            ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
-            const char * name = ggml_backend_dev_name(dev);
-            size_t free_mem = 0;
-            size_t total_mem = 0;
-            ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+        if (numa_node_count > 0) {
+            os << "\nNUMA: available (nodes: " << numa_node_count << ")";
             
-            os << "\n  Node " << i << " (" << name << "): "
-               << (total_mem / (1024 * 1024 * 1024)) << "GB total, "
-               << (free_mem / (1024 * 1024 * 1024)) << "GB free";
+            // For each node, get basic information
+            for (size_t i = 0; i < numa_node_count; ++i) {
+                ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
+                const char * name = ggml_backend_dev_name(dev);
+                size_t free_mem = 0;
+                size_t total_mem = 0;
+                ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+                
+                os << "\n  Node " << i << " (" << name << "): "
+                   << (total_mem / (1024 * 1024 * 1024)) << "GB total, "
+                   << (free_mem / (1024 * 1024 * 1024)) << "GB free";
+            }
+        } else {
+            os << "\nNUMA: available (no nodes detected)";
         }
     } else {
         os << "\nNUMA: not available";
