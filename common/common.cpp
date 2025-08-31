@@ -379,6 +379,20 @@ std::string common_params_get_system_info(const common_params & params) {
     os << " / " << std::thread::hardware_concurrency() << " | " << llama_print_system_info();
 #endif
 
+    // Add NUMA information if available
+#ifdef GGML_USE_NUMA
+    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
+    if (numa_reg) {
+        os << " | NUMA: available";
+        // TODO: Add more detailed NUMA information here
+        // This could include the number of NUMA nodes, their IDs, etc.
+    } else {
+        os << " | NUMA: not available";
+    }
+#else
+    os << " | NUMA: support not compiled in";
+#endif
+
     return os.str();
 }
 
@@ -890,6 +904,32 @@ std::string fs_get_cache_file(const std::string & filename) {
     return cache_directory + filename;
 }
 
+
+//
+// Device utils
+//
+
+std::string common_get_device_list() {
+    std::ostringstream os;
+    
+    // Get CPU information
+    os << "CPU: " << std::thread::hardware_concurrency() << " threads";
+    
+    // Add NUMA information if available
+#ifdef GGML_USE_NUMA
+    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
+    if (numa_reg) {
+        os << "\nNUMA: available";
+        // TODO: Add more detailed NUMA node information
+        // This would typically involve getting the number of NUMA nodes
+        // and their information using libnuma functions
+    }
+#endif
+    
+    // TODO: Add GPU and other device information here
+    
+    return os.str();
+}
 
 //
 // Model utils

@@ -3863,6 +3863,12 @@ int main(int argc, char ** argv) {
     LOG_INF("system info: n_threads = %d, n_threads_batch = %d, total_threads = %d\n", params.cpuparams.n_threads, params.cpuparams_batch.n_threads, std::thread::hardware_concurrency());
     LOG_INF("\n");
     LOG_INF("%s\n", common_params_get_system_info(params).c_str());
+    
+    // Print device list if requested
+    if (params.list_devices) {
+        LOG_INF("\nDevice list:\n%s\n", common_get_device_list().c_str());
+    }
+    
     LOG_INF("\n");
 
     std::unique_ptr<httplib::Server> svr;
