@@ -359,6 +359,8 @@ struct common_params {
 
     bool   kl_divergence    = false; // compute KL divergence
 
+    bool   list_devices     = false; // list available devices
+
     bool usage             = false; // print usage
     bool completion        = false; // print source-able completion script
     bool use_color         = false; // use color to distinguish generations and inputs
