@@ -987,7 +987,25 @@ std::string common_get_device_list() {
     os << "\nNUMA: support not compiled in";
 #endif
     
-    // TODO: Add GPU and other device information here
+    // Add GPU information if available
+    size_t gpu_count = ggml_backend_dev_count();
+    if (gpu_count > 0) {
+        os << "\nGPU: available (devices: " << gpu_count << ")";
+        for (size_t i = 0; i < gpu_count; ++i) {
+            ggml_backend_dev_t dev = ggml_backend_dev_get(i);
+            const char * name = ggml_backend_dev_name(dev);
+            const char * description = ggml_backend_dev_description(dev);
+            size_t free_mem = 0;
+            size_t total_mem = 0;
+            ggml_backend_dev_memory(dev, &free_mem, &total_mem);
+            
+            os << "\n  Device " << i << " (" << name << "): " << description
+               << ", " << (total_mem / (1024 * 1024 * 1024)) << "GB total, "
+               << (free_mem / (1024 * 1024 * 1024)) << "GB free";
+        }
+    } else {
+        os << "\nGPU: not available";
+    }
     
     return os.str();
 }
