@@ -3866,7 +3866,6 @@ int main(int argc, char ** argv) {
     
     // Add NUMA information if available
 #ifdef GGML_USE_NUMA
-    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
     if (numa_reg) {
         // Replace the NUMA part of the system info with more accurate information
         size_t numa_pos = system_info.find(" | NUMA: ");
