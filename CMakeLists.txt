@@ -184,6 +184,9 @@ if(GGML_NUMA)
         target_include_directories(ggml PUBLIC 
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ggml/include>
         )
+        
+        # Add HAVE_LIBNUMA for detailed NUMA information
+        target_compile_definitions(ggml PRIVATE HAVE_LIBNUMA)
     else()
         message(WARNING "NUMA support requested but libnuma not found")
     endif()

@@ -40,6 +40,9 @@ target_link_libraries(${TARGET} PRIVATE common mtmd ${CMAKE_THREAD_LIBS_INIT})
 # Add GGML_USE_NUMA if available
 if(GGML_NUMA)
     target_compile_definitions(${TARGET} PRIVATE GGML_USE_NUMA)
+    if(Numa_FOUND)
+        target_compile_definitions(${TARGET} PRIVATE HAVE_LIBNUMA)
+    endif()
 endif()
 
 if (LLAMA_SERVER_SSL)
