@@ -11,6 +11,11 @@
 #include "mtmd.h"
 #include "mtmd-helper.h"
 
+// Include ggml-numa.h if available
+#ifdef GGML_USE_NUMA
+#include "ggml-numa.h"
+#endif
+
 // mime type for sending response
 #define MIMETYPE_JSON "application/json; charset=utf-8"
 
@@ -3841,12 +3846,19 @@ int main(int argc, char ** argv) {
     llama_numa_init(params.numa);
 
     // Register NUMA backend if available
-    ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
+    ggml_backend_reg_t numa_reg = NULL;
+    
+#ifdef GGML_USE_NUMA
+    // This will only be compiled if GGML_USE_NUMA is defined
+    numa_reg = ggml_backend_numa_reg();
     if (numa_reg) {
         LOG_INF("NUMA backend registered\n");
     } else {
-        LOG_INF("NUMA backend not available\n");
+        LOG_INF("NUMA backend function returned NULL\n");
     }
+#else
+    LOG_INF("NUMA support not compiled in\n");
+#endif
 
     LOG_INF("system info: n_threads = %d, n_threads_batch = %d, total_threads = %d\n", params.cpuparams.n_threads, params.cpuparams_batch.n_threads, std::thread::hardware_concurrency());
     LOG_INF("\n");

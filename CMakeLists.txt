@@ -178,6 +178,12 @@ if(GGML_NUMA)
         target_sources(ggml PRIVATE ggml/src/ggml-numa.c)
         target_link_libraries(ggml PRIVATE Numa::Numa)
         target_compile_definitions(ggml PRIVATE GGML_USE_NUMA)
+        
+        # Also add the NUMA backend registration
+        # Make sure the ggml-numa.h header is available
+        target_include_directories(ggml PUBLIC 
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/ggml/include>
+        )
     else()
         message(WARNING "NUMA support requested but libnuma not found")
     endif()
