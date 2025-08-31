@@ -965,38 +965,26 @@ std::string common_get_device_list() {
 #ifdef GGML_USE_NUMA
     ggml_backend_reg_t numa_reg = ggml_backend_numa_reg();
     if (numa_reg) {
-        os << "\nNUMA: available";
+        size_t numa_node_count = ggml_backend_reg_dev_count(numa_reg);
+        os << "\nNUMA: available (nodes: " << numa_node_count << ")";
         
-        // Try to get more detailed NUMA information using libnuma if available
-        #ifdef HAVE_LIBNUMA
-        if (numa_available() != -1) {
-            int max_node = numa_max_node();
-            os << " (nodes: 0-" << max_node << ")";
+        // For each node, get basic information
+        for (size_t i = 0; i < numa_node_count; ++i) {
+            ggml_backend_dev_t dev = ggml_backend_reg_dev_get(numa_reg, i);
+            const char * name = ggml_backend_dev_name(dev);
+            size_t free_mem = 0;
+            size_t total_mem = 0;
+            ggml_backend_dev_memory(dev, &free_mem, &total_mem);
             
-            // Get the node mask
-            struct bitmask *nodes_mask = numa_get_mems_allowed();
-            
-            // List each NUMA node and its CPU affinity
-            for (int node = 0; node <= max_node; node++) {
-                if (numa_bitmask_isbitset(nodes_mask, node)) {
-                    os << "\n  Node " << node << ": ";
-                    struct bitmask *cpumask = numa_allocate_cpumask();
-                    if (numa_node_to_cpus(node, cpumask) == 0) {
-                        for (int cpu = 0; cpu < numa_num_possible_cpus(); cpu++) {
-                            if (numa_bitmask_isbitset(cpumask, cpu)) {
-                                os << cpu << " ";
-                            }
-                        }
-                    }
-                    numa_free_cpumask(cpumask);
-                }
-            }
-            numa_bitmask_free(nodes_mask);
+            os << "\n  Node " << i << " (" << name << "): "
+               << (total_mem / (1024 * 1024 * 1024)) << "GB total, "
+               << (free_mem / (1024 * 1024 * 1024)) << "GB free";
         }
-        #else
-        os << " (libnuma not available for detailed info)";
-        #endif
+    } else {
+        os << "\nNUMA: not available";
     }
+#else
+    os << "\nNUMA: support not compiled in";
 #endif
     
     // TODO: Add GPU and other device information here
